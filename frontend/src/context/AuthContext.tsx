@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import axios from 'axios';
+import { setUserTimeZone } from '../lib/time';
 
 export interface User {
   id: string;
@@ -8,6 +9,8 @@ export interface User {
   firstName: string;
   lastName: string;
   role: string;
+  /** Time zone saved in the user's settings; all times are shown in it. */
+  timeZone?: string | null;
   /** Logged in, but must set up two-factor login before using the app (managers and admins). */
   mfaSetupRequired?: boolean;
 }
@@ -70,6 +73,7 @@ const initialSession = readStoredSession();
 if (initialSession.token) {
   axios.defaults.headers.common['Authorization'] = `Bearer ${initialSession.token}`;
 }
+setUserTimeZone(initialSession.user?.timeZone);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(initialSession.user);
@@ -78,6 +82,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = (newToken: string, newUser: User) => {
     setToken(newToken);
+    setUserTimeZone(newUser.timeZone);
     setUser(newUser);
     localStorage.setItem('token', newToken);
     localStorage.setItem('user', JSON.stringify(newUser));
@@ -86,6 +91,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const clearSession = useCallback((reason?: string) => {
     setToken(null);
+    setUserTimeZone(null);
     setUser(null);
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -107,10 +113,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(prev => {
       if (!prev) return prev;
       const next = { ...prev, ...changes };
+      setUserTimeZone(next.timeZone);
       localStorage.setItem('user', JSON.stringify(next));
       return next;
     });
   }, []);
+
+  // A saved session may come from before the time zone was stored with it, or the zone may have been
+  // changed on another device: take the current one from the server.
+  useEffect(() => {
+    if (!token) return;
+    axios.get('/api/auth/me')
+      .then(res => updateUser({ timeZone: res.data?.timeZone ?? null }))
+      .catch(() => { /* handled by the 401 interceptor */ });
+  }, [token, updateUser]);
 
   // Server answers: 401 = session ended (expired, idle, revoked) -> log out with the reason;
   // 403 MFA_SETUP_REQUIRED -> the user must set up two-factor login first.

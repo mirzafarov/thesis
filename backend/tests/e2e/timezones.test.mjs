@@ -49,6 +49,17 @@ try {
   check('working day must start before it ends', (await call('PUT', '/api/users/me/preferences', tok.Bob, { workdayStart: 17, workdayEnd: 9 })).status === 400);
   check('valid preferences saved', (await call('PUT', '/api/users/me/preferences', tok.Bob, { timeZone: 'America/New_York', workdayStart: 9, workdayEnd: 17 })).status === 200);
 
+  // FR-16 / NFR-08: times are shown in the zone saved in the user's settings, not in the zone of the
+  // computer used. A login from a browser set to another zone must not replace the saved zone, and the
+  // login answer carries the saved zone so the client can show times in it.
+  const away = await call('POST', '/api/auth/login', null, { email: people[1].email, password, timeZone: 'Europe/Vilnius' });
+  check('login from a computer in another zone returns the saved zone', away.data?.user?.timeZone === 'America/New_York', away.data?.user?.timeZone);
+  check('login from another zone does not change the saved zone', (await call('GET', '/api/auth/me', tok.Bob)).data.timeZone === 'America/New_York');
+  await call('PUT', '/api/users/me/preferences', tok.Bob, { timeZone: 'Asia/Baku' });
+  const moved = await call('POST', '/api/auth/login', null, { email: people[1].email, password, timeZone: 'Europe/Vilnius' });
+  check('after changing the zone in Settings, the new zone is used', moved.data?.user?.timeZone === 'Asia/Baku' && (await call('GET', '/api/auth/me', tok.Bob)).data.timeZone === 'Asia/Baku');
+  await call('PUT', '/api/users/me/preferences', tok.Bob, { timeZone: 'America/New_York' });
+
   // First-login tour: not seen yet → shown; after finishing or skipping it is remembered on the account
   check('new account has not seen the tour', me.data.onboardedAt === null);
   const ob = await call('POST', '/api/users/me/onboarding', tok.Bob);

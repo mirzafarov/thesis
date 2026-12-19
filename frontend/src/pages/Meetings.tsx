@@ -11,7 +11,7 @@ import { ActionItemsModal } from '../components/meetings/ActionItems';
 import type { Meeting, PendingPoll, ProjectMember, ProjectSummary } from '../types/api';
 import { AiReplyModal, CopyButton, LANGUAGE_OPTIONS } from '../components/meetings/AiReply';
 import { MeetingNotesModal } from '../components/meetings/MeetingNotes';
-import { browserTimeZone, formatInZone, otherZonesLine, zoneCity } from '../lib/time';
+import { myTimeZone, formatInZone, otherZonesLine, zoneCity } from '../lib/time';
 import { apiError } from '../lib/apiError';
 
 const MAX_SLOTS = 5;
@@ -35,7 +35,7 @@ const TimeWithZones = ({ iso, zones, strong = false }: { iso: string; zones: (st
   const others = otherZonesLine(iso, zones);
   return (
     <span>
-      <span className={strong ? 'fw-semibold' : ''}>{formatInZone(iso, browserTimeZone())}</span>
+      <span className={strong ? 'fw-semibold' : ''}>{formatInZone(iso, myTimeZone())}</span>
       {others.length > 0 && (
         <span className="small d-block" style={{ color: 'var(--text-secondary)' }}>
           {others.map((o, i) => (
@@ -183,7 +183,7 @@ const Meetings = () => {
       const res = await axios.post(`/api/meetings/poll/${selectedPoll.id}/vote`, { votes: voteArray });
       setShowVoteModal(false);
       setNotice(res.data.autoConfirmed
-        ? { variant: 'success', text: `A majority agreed: "${selectedPoll.meeting.title}" is confirmed for ${formatInZone(res.data.autoConfirmed.startDate, browserTimeZone())} and added to connected calendars.` }
+        ? { variant: 'success', text: `A majority agreed: "${selectedPoll.meeting.title}" is confirmed for ${formatInZone(res.data.autoConfirmed.startDate, myTimeZone())} and added to connected calendars.` }
         : { variant: 'info', text: 'Your votes were saved.' });
       fetchData();
     } catch (err) {
@@ -282,7 +282,7 @@ const Meetings = () => {
         </Button>
       </div>
       <p className="small mb-4" style={{ color: 'var(--text-secondary)' }}>
-        Times are shown in your time zone ({zoneCity(browserTimeZone())}); times for colleagues in other zones are listed underneath.
+        Times are shown in your time zone ({zoneCity(myTimeZone())}); times for colleagues in other zones are listed underneath.
       </p>
 
       {notice && <Alert variant={notice.variant} dismissible onClose={() => setNotice(null)}>{notice.text}</Alert>}
@@ -698,7 +698,7 @@ const Meetings = () => {
             {selectedPoll.meeting.description && <p className="text-muted small">{selectedPoll.meeting.description}</p>}
             <div className="alert alert-info py-2 small mb-4">
               <i className="bi bi-info-circle me-2" aria-hidden="true"></i>
-              Times are in your time zone ({zoneCity(browserTimeZone())}). The meeting is confirmed automatically when a majority says "Yes" to one time.
+              Times are in your time zone ({zoneCity(myTimeZone())}). The meeting is confirmed automatically when a majority says "Yes" to one time.
             </div>
 
             {selectedPoll.options.map((slot: string, idx: number) => (

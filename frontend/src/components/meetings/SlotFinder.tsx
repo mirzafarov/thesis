@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Badge, Button, ButtonGroup, Col, Form, ListGroup, Row, Spinner } from 'react-bootstrap';
 import axios from 'axios';
-import { browserTimeZone, formatInZone, zoneCity } from '../../lib/time';
+import { myTimeZone, formatInZone, zoneCity } from '../../lib/time';
 import { apiError } from '../../lib/apiError';
 
 interface SuggestedSlot {
@@ -42,7 +42,7 @@ const SlotFinder = ({ projectId, durationMin, participantIds, selected, onToggle
   const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const myZone = browserTimeZone();
+  const myZone = myTimeZone();
 
   const search = async () => {
     if (!projectId) return setError('Choose a project first: its members are the participants.');

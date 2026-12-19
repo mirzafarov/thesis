@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { AuthContext } from '../context/AuthContext';
 import { JoinButton, providerName } from '../components/meetings/VideoCall';
-import { browserTimeZone, formatInZone } from '../lib/time';
+import { myTimeZone, formatInZone } from '../lib/time';
 import { DueLabel } from '../components/meetings/ActionItems';
 import type { Meeting, MyTodo, PendingPoll } from '../types/api';
 import './dashboard.css';
@@ -119,7 +119,7 @@ const Dashboard = () => {
     }
   };
 
-  const zone = browserTimeZone();
+  const zone = myTimeZone();
 
   return (
     <div className="db">

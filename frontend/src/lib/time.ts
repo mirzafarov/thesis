@@ -8,6 +8,17 @@ export const browserTimeZone = (): string => {
   }
 };
 
+// The time zone saved in the logged-in user's settings. All times are shown in it, so a user in Baku
+// sees Baku times even on a computer set to another zone. Set by AuthContext; null when logged out.
+let userTimeZone: string | null = null;
+
+export const setUserTimeZone = (tz: string | null | undefined) => {
+  userTimeZone = tz || null;
+};
+
+/** The zone to show times in: the user's saved zone, or this computer's zone if none is saved yet. */
+export const myTimeZone = (): string => userTimeZone || browserTimeZone();
+
 /** "Europe/Vilnius" -> "Vilnius", "America/New_York" -> "New York" */
 export const zoneCity = (tz: string) => (tz.split('/').pop() || tz).replace(/_/g, ' ');
 
@@ -28,7 +39,7 @@ export const hourInZone = (iso: string | Date, tz: string) =>
  * "08:00 New York · 22:00 Tokyo" for the other time zones among the people involved
  * (the viewer's own zone is left out because the main time is already in it).
  */
-export function otherZonesLine(iso: string, zones: (string | null | undefined)[], ownZone = browserTimeZone()) {
+export function otherZonesLine(iso: string, zones: (string | null | undefined)[], ownZone = myTimeZone()) {
   const unique = [...new Set(zones.filter((z): z is string => !!z && z !== ownZone))];
   return unique.map(z => {
     const h = hourInZone(iso, z);

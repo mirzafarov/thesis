@@ -93,7 +93,7 @@ async function sendVerificationEmail(user: { id: string; email: string; firstNam
 }
 
 const publicUser = (
-  user: { id: string; email: string; firstName: string; lastName: string; systemRole: string },
+  user: { id: string; email: string; firstName: string; lastName: string; systemRole: string; timeZone?: string | null },
   mfaSetupRequired = false,
 ) => ({
   id: user.id,
@@ -101,6 +101,8 @@ const publicUser = (
   firstName: user.firstName,
   lastName: user.lastName,
   role: user.systemRole,
+  // The time zone saved in the user's settings: the client shows all times in it (FR-16, NFR-08).
+  timeZone: user.timeZone ?? null,
   mfaSetupRequired,
 });
 
@@ -316,6 +318,7 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
     // First login from a browser: remember its time zone (users can change it in Settings).
     if (!user.timeZone && isValidTimeZone(req.body.timeZone)) {
       await prisma.user.update({ where: { id: user.id }, data: { timeZone: req.body.timeZone } });
+      user.timeZone = req.body.timeZone;
     }
 
     // Only after the password is correct, so this does not reveal anything to someone guessing.

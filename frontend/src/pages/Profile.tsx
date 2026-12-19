@@ -70,11 +70,13 @@ const WorkingHoursCard = ({ me, onSaved }: { me: Me; onSaved: () => void }) => {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const zones = allTimeZones();
   const hours = Array.from({ length: 25 }, (_, h) => h);
+  const { updateUser } = useContext(AuthContext);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await axios.put('/api/users/me/preferences', { timeZone: tz, workdayStart: start, workdayEnd: end });
+      updateUser({ timeZone: tz }); // times are shown in the new zone from now on
       setMsg({ ok: true, text: 'Saved.' });
       onSaved();
     } catch (err) {
